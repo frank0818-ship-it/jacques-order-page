@@ -28,6 +28,11 @@
  *     loaded in index.html) as custom event 'purchase' with revenue_value, for the
  *     Microsoft goal "Online order"
  *
+ * v5 changes (2026-11-30):
+ *   - each purchase is also sent to the Meta Pixel (269945210854660, loaded in
+ *     index.html) as standard event Purchase with value/currency only (no customer
+ *     data), eventID = order id
+ *
  * Placement: <script src> in <head>, AFTER the gtag snippet and
  * BEFORE web5.zuppler.com/common.js and order.js.
  * initZupplerBridge must be declared exactly once on the page.
@@ -60,6 +65,16 @@
           currency: CURRENCY
         });
       } catch (e) { warn('uet purchase failed', e); }
+      // v5: also to the Meta Pixel (269945210854660, loaded in index.html) as a standard
+      // Purchase. eventID = order id so Meta can dedupe if the same order is ever sent twice.
+      try {
+        if (typeof window.fbq === 'function') {
+          window.fbq('track', 'Purchase', {
+            value: Number((params && params.value) || 0),
+            currency: CURRENCY
+          }, { eventID: str(params && params.transaction_id) });
+        }
+      } catch (e) { warn('meta purchase failed', e); }
     }
   }
 
